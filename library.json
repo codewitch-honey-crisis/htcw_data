@@ -1,6 +1,6 @@
 {
     "name": "htcw_data",
-    "version": "1.4.6",
+    "version": "1.4.7",
     "description": "Provides dependency free data structures",
     "keywords": ["vector","stack","map","data"],
     "authors": {
@@ -11,8 +11,7 @@
     "frameworks": "*",
     "platforms": "*",
     "build": {
-        "unflags": "-std=gnu++11",
-        "flags": "-std=gnu++14"
+        "unflags": ["-std=gnu++11", "-std=c++11"]
     },
     "repository":
     {
