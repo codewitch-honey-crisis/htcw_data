@@ -19,7 +19,7 @@ class simple_vector final {
             if (this->m_begin) {
                 data = m_reallocator(this->m_begin, newcap * sizeof(T));
             } else {
-                newcap = 8;
+                newcap = capacity < 8 ? 8 : capacity;
                 const size_t newsz = newcap * sizeof(T);
                 data = m_allocator(newsz);
             }
@@ -30,6 +30,16 @@ class simple_vector final {
                 return false;  // error: not enough memory
         }
         return true;
+    }
+
+    void do_copy(const simple_vector& rhs) {
+        if (rhs.m_size == 0 || !resize(rhs.m_size)) {
+            return;
+        }
+        for (size_t i = 0; i < rhs.m_size; ++i) {
+            m_begin[i] = rhs.m_begin[i];
+        }
+        m_size = rhs.m_size;
     }
 
    public:
@@ -70,6 +80,47 @@ class simple_vector final {
             m_begin = nullptr;
         }
     }
+    // copies and moves: the destructor frees m_begin, so the implicit
+    // (shallow) versions would free the same buffer twice
+    simple_vector(const simple_vector& rhs) : m_allocator(rhs.m_allocator),
+                                            m_reallocator(rhs.m_reallocator),
+                                            m_deallocator(rhs.m_deallocator),
+                                            m_size(0), m_begin(nullptr), m_capacity(0) {
+        do_copy(rhs);
+    }
+    simple_vector& operator=(const simple_vector& rhs) {
+        if (this != &rhs) {
+            clear();
+            m_allocator = rhs.m_allocator;
+            m_reallocator = rhs.m_reallocator;
+            m_deallocator = rhs.m_deallocator;
+            do_copy(rhs);
+        }
+        return *this;
+    }
+    simple_vector(simple_vector&& rhs) : m_allocator(rhs.m_allocator),
+                                       m_reallocator(rhs.m_reallocator),
+                                       m_deallocator(rhs.m_deallocator),
+                                       m_size(rhs.m_size), m_begin(rhs.m_begin), m_capacity(rhs.m_capacity) {
+        rhs.m_size = 0;
+        rhs.m_begin = nullptr;
+        rhs.m_capacity = 0;
+    }
+    simple_vector& operator=(simple_vector&& rhs) {
+        if (this != &rhs) {
+            clear();
+            m_allocator = rhs.m_allocator;
+            m_reallocator = rhs.m_reallocator;
+            m_deallocator = rhs.m_deallocator;
+            m_size = rhs.m_size;
+            m_begin = rhs.m_begin;
+            m_capacity = rhs.m_capacity;
+            rhs.m_size = 0;
+            rhs.m_begin = nullptr;
+            rhs.m_capacity = 0;
+        }
+        return *this;
+    }
     inline size_t size() const { return m_size; }
     inline size_t capacity() const { return m_capacity; }
     inline bool reserve(size_t new_size) {
@@ -105,7 +156,7 @@ class simple_vector final {
         if (!resize(m_size + values_size)) {
             return false;
         }
-        memcpy(m_begin,values,values_size * sizeof(T));
+        memcpy(m_begin + m_size,values,values_size * sizeof(T));
         m_size += values_size;
         return true;
     }
@@ -120,7 +171,7 @@ class simple_vector final {
         size_t end = last - m_begin;
         size_t erase_size = end - start + 1;
         if (last < m_begin + m_size - 1) {
-            const size_t count = m_size - end;
+            const size_t count = m_size - end - 1;
             for(size_t i = 0;i<count;++i) {
                 first[i]=*(last+1+i);
             }
@@ -147,7 +198,7 @@ class simple_stack final {
             if (this->m_begin) {
                 data = m_reallocator(this->m_begin, newcap * sizeof(T));
             } else {
-                newcap = 8;
+                newcap = capacity < 8 ? 8 : capacity;
                 const size_t newsz = newcap * sizeof(T);
                 data = m_allocator(newsz);
             }
@@ -159,6 +210,19 @@ class simple_stack final {
         }
         this->m_size = new_size;
         return true;
+    }
+
+    void do_copy(const simple_stack& rhs) {
+        if (rhs.m_size == 0) {
+            return;
+        }
+        if (!resize(rhs.m_size)) {
+            m_size = 0;
+            return;
+        }
+        for (size_t i = 0; i < rhs.m_size; ++i) {
+            m_begin[i] = rhs.m_begin[i];
+        }
     }
 
    public:
@@ -180,6 +244,47 @@ class simple_stack final {
             m_deallocator(m_begin);
             m_begin = nullptr;
         }
+    }
+    // copies and moves: the destructor frees m_begin, so the implicit
+    // (shallow) versions would free the same buffer twice
+    simple_stack(const simple_stack& rhs) : m_allocator(rhs.m_allocator),
+                                            m_reallocator(rhs.m_reallocator),
+                                            m_deallocator(rhs.m_deallocator),
+                                            m_size(0), m_begin(nullptr), m_capacity(0) {
+        do_copy(rhs);
+    }
+    simple_stack& operator=(const simple_stack& rhs) {
+        if (this != &rhs) {
+            clear();
+            m_allocator = rhs.m_allocator;
+            m_reallocator = rhs.m_reallocator;
+            m_deallocator = rhs.m_deallocator;
+            do_copy(rhs);
+        }
+        return *this;
+    }
+    simple_stack(simple_stack&& rhs) : m_allocator(rhs.m_allocator),
+                                       m_reallocator(rhs.m_reallocator),
+                                       m_deallocator(rhs.m_deallocator),
+                                       m_size(rhs.m_size), m_begin(rhs.m_begin), m_capacity(rhs.m_capacity) {
+        rhs.m_size = 0;
+        rhs.m_begin = nullptr;
+        rhs.m_capacity = 0;
+    }
+    simple_stack& operator=(simple_stack&& rhs) {
+        if (this != &rhs) {
+            clear();
+            m_allocator = rhs.m_allocator;
+            m_reallocator = rhs.m_reallocator;
+            m_deallocator = rhs.m_deallocator;
+            m_size = rhs.m_size;
+            m_begin = rhs.m_begin;
+            m_capacity = rhs.m_capacity;
+            rhs.m_size = 0;
+            rhs.m_begin = nullptr;
+            rhs.m_capacity = 0;
+        }
+        return *this;
     }
     inline size_t size() const { return m_size; }
     inline size_t capacity() const { return m_capacity; }
@@ -472,10 +577,10 @@ class simple_list {
 
        public:
         using value_type = T;
-        const reference operator*() const { return m_current->value; }
-        pointer operator->() const { return &m_current->value; }
+        const value_type& operator*() const { return m_current->value; }
+        const value_type* operator->() const { return &m_current->value; }
         // Prefix increment
-        const_iterator& operator++() const {
+        const_iterator& operator++() {
             m_current = m_current->next;
             return *this;
         }
