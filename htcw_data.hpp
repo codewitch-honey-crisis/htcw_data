@@ -364,6 +364,26 @@ class simple_fixed_map final {
             m_buckets[i] = bucket_type(allocator, reallocator, deallocator);
         }
     }
+    simple_fixed_map(const simple_fixed_map& rhs) = default;
+    simple_fixed_map& operator=(const simple_fixed_map& rhs) = default;
+    // moving leaves rhs empty (the buckets move; the count has to follow)
+    simple_fixed_map(simple_fixed_map&& rhs) : m_hash_function(rhs.m_hash_function), m_size(rhs.m_size) {
+        for (size_t i = 0; i < Size; ++i) {
+            m_buckets[i] = static_cast<bucket_type&&>(rhs.m_buckets[i]);
+        }
+        rhs.m_size = 0;
+    }
+    simple_fixed_map& operator=(simple_fixed_map&& rhs) {
+        if (this != &rhs) {
+            for (size_t i = 0; i < Size; ++i) {
+                m_buckets[i] = static_cast<bucket_type&&>(rhs.m_buckets[i]);
+            }
+            m_hash_function = rhs.m_hash_function;
+            m_size = rhs.m_size;
+            rhs.m_size = 0;
+        }
+        return *this;
+    }
     using key_type = TKey;
     using mapped_type = TValue;
     using value_type = simple_pair<TKey, TValue>;
@@ -371,7 +391,7 @@ class simple_fixed_map final {
     void clear() {
         m_size = 0;
         for (size_t i = 0; i < Size; ++i) {
-            m_buckets->clear();
+            m_buckets[i].clear();
         }
     }
     bool insert(const value_type& value) {
